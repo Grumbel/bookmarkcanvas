@@ -18,6 +18,9 @@ public:
                            QString browserCmd, QString thumbnailPath,
                            CropMode cropMode, QGraphicsItem *parent = nullptr);
 
+    enum { Type = UserType + 1 };
+    int type() const override { return Type; }
+
     QRectF boundingRect() const override;
     void paint(QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget) override;
 

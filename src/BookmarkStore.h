@@ -4,6 +4,7 @@
 #include <QVector>
 #include <QPointF>
 #include <QSizeF>
+#include <QColor>
 #include "BookmarkItem.h"
 
 struct BookmarkRecord {
@@ -17,8 +18,21 @@ struct BookmarkRecord {
     QSizeF size;
 };
 
-// Loads/saves the canvas (bookmark positions, sizes, and metadata) as JSON
-// under the user's local data directory.
+struct NoteRecord {
+    QString id;
+    QString text;
+    QColor color;
+    QPointF pos;
+    QSizeF size;
+};
+
+struct CanvasData {
+    QVector<BookmarkRecord> bookmarks;
+    QVector<NoteRecord> notes;
+};
+
+// Loads/saves the canvas (bookmark + note positions, sizes, and metadata)
+// as JSON under the user's local data directory.
 class BookmarkStore
 {
 public:
@@ -26,6 +40,6 @@ public:
     static QString thumbnailsDir();
     static QString canvasFilePath();
 
-    static QVector<BookmarkRecord> load();
-    static void save(const QVector<BookmarkRecord> &records);
+    static CanvasData load();
+    static void save(const CanvasData &data);
 };

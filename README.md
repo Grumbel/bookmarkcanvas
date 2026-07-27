@@ -21,7 +21,11 @@ was dragged from, when that can be detected.
 - **Per-card display mode**: right-click a card to switch between a
   **4:3 center-crop** and the **full captured page** (letterboxed). A
   toolbar toggle sets the default for newly added bookmarks.
-- **Move & resize**: drag a card anywhere; drag the small handle in its
+- **Sticky notes**: right-click empty canvas space → **Add sticky note**.
+  Double-click a note to edit its text inline (click away or press `Esc` to
+  finish); right-click a note to change its color or remove it. Notes are
+  movable and resizable exactly like bookmark cards.
+- **Move & resize**: drag a card/note anywhere; drag the small handle in its
   bottom-right corner to resize.
 - **Reopen in the source browser**: while a link is being dragged, an X11
   XDND `XdndEnter` event exposes the XID of the source window. Bookmark
@@ -86,11 +90,14 @@ cmake --build build -j
 | Action                          | Input                                   |
 |----------------------------------|------------------------------------------|
 | Add bookmark                     | Drag a link/tab from a browser onto the canvas |
+| Add sticky note                  | Right-click empty canvas → Add sticky note |
+| Edit a note                      | Double-click it (or right-click → Edit text) |
 | Reopen bookmark                  | Double-click a card                      |
-| Move a card                      | Left-drag the card                       |
-| Resize a card                    | Left-drag the handle in its bottom-right corner |
-| Change display mode / remove     | Right-click a card                       |
+| Move a card/note                 | Left-drag it                             |
+| Resize a card/note                | Left-drag the handle in its bottom-right corner |
+| Change display mode / remove bookmark | Right-click a bookmark card         |
+| Change color / remove note       | Right-click a note                       |
 | Pan canvas                       | Middle-mouse-drag                        |
 | Zoom canvas                      | Scroll wheel                             |
-| Delete selected card(s)          | `Delete` / `Backspace`                   |
+| Delete selected card(s)/note(s)  | `Delete` / `Backspace`                   |
 | Reset zoom                       | `Ctrl+0`                                 |

@@ -19,6 +19,9 @@
 #include <QStandardPaths>
 #include <QApplication>
 #include <QFile>
+#include <QMenu>
+#include <QContextMenuEvent>
+#include <QColor>
 #include <cmath>
 
 // ---------------------------------------------------------------- CanvasView
@@ -170,6 +173,37 @@ void CanvasView::addBookmark(const QString &url, const QString &title, const QSt
         m_thumbGen->enqueue(id, url, browserCmd, thumbPath);
 }
 
+NoteItem *CanvasView::addNote(const QString &text, const QColor &color, QPointF scenePos,
+                               const QString &idIn, QSizeF size)
+{
+    const QString id = idIn.isEmpty() ? newId() : idIn;
+    auto *note = new NoteItem(id, text, color);
+    note->setSize(size);
+    note->setPos(scenePos);
+    m_scene->addItem(note);
+    m_notes.insert(id, note);
+
+    connect(note, &NoteItem::geometryEdited, this, &CanvasView::onNoteGeometryEdited);
+    connect(note, &NoteItem::removeRequested, this, &CanvasView::onNoteRemoveRequested);
+
+    return note;
+}
+
+void CanvasView::onNoteGeometryEdited()
+{
+    saveToDisk();
+}
+
+void CanvasView::onNoteRemoveRequested(NoteItem *note)
+{
+    if (!note)
+        return;
+    m_notes.remove(note->id());
+    m_scene->removeItem(note);
+    note->deleteLater();
+    saveToDisk();
+}
+
 void CanvasView::onThumbnailReady(QString id, QString outputPath, bool success, QString usedBrowser)
 {
     Q_UNUSED(usedBrowser);
@@ -205,16 +239,17 @@ void CanvasView::onBookmarkGeometryEdited()
 
 void CanvasView::loadFromDisk()
 {
-    const QVector<BookmarkRecord> records = BookmarkStore::load();
-    for (const BookmarkRecord &r : records) {
+    const CanvasData data = BookmarkStore::load();
+    for (const BookmarkRecord &r : data.bookmarks)
         addBookmark(r.url, r.title, r.browserCmd, r.pos, r.id, r.thumbnailPath, r.cropMode, r.size);
-    }
+    for (const NoteRecord &r : data.notes)
+        addNote(r.text, r.color, r.pos, r.id, r.size);
 }
 
 void CanvasView::saveToDisk()
 {
-    QVector<BookmarkRecord> records;
-    records.reserve(m_items.size());
+    CanvasData data;
+    data.bookmarks.reserve(m_items.size());
     for (auto it = m_items.constBegin(); it != m_items.constEnd(); ++it) {
         BookmarkItem *item = it.value();
         if (!item)
@@ -228,9 +263,22 @@ void CanvasView::saveToDisk()
         r.cropMode = item->cropMode();
         r.pos = item->pos();
         r.size = item->size();
-        records.append(r);
+        data.bookmarks.append(r);
     }
-    BookmarkStore::save(records);
+    data.notes.reserve(m_notes.size());
+    for (auto it = m_notes.constBegin(); it != m_notes.constEnd(); ++it) {
+        NoteItem *note = it.value();
+        if (!note)
+            continue;
+        NoteRecord r;
+        r.id = note->id();
+        r.text = note->text();
+        r.color = note->color();
+        r.pos = note->pos();
+        r.size = note->size();
+        data.notes.append(r);
+    }
+    BookmarkStore::save(data);
 }
 
 void CanvasView::wheelEvent(QWheelEvent *event)
@@ -281,18 +329,45 @@ void CanvasView::mouseReleaseEvent(QMouseEvent *event)
     QGraphicsView::mouseReleaseEvent(event);
 }
 
+void CanvasView::contextMenuEvent(QContextMenuEvent *event)
+{
+    // Let items (bookmarks/notes) handle the click first - QGraphicsView
+    // forwards it to whatever's under the cursor via the scene.
+    QGraphicsView::contextMenuEvent(event);
+    if (event->isAccepted())
+        return;
+
+    // Nothing under the cursor: this is a click on empty canvas.
+    const QPointF scenePos = mapToScene(event->pos());
+    QMenu menu;
+    QAction *addNoteAct = menu.addAction("Add sticky note");
+    QAction *chosen = menu.exec(event->globalPos());
+    if (chosen == addNoteAct) {
+        NoteItem *note = addNote(QString(), QColor("#FFE08A"), scenePos);
+        note->startEditing();
+        saveToDisk();
+    }
+}
+
 void CanvasView::keyPressEvent(QKeyEvent *event)
 {
     if (event->key() == Qt::Key_Delete || event->key() == Qt::Key_Backspace) {
         const QList<QGraphicsItem *> selected = m_scene->selectedItems();
+        bool removedAny = false;
         for (QGraphicsItem *gi : selected) {
             if (auto *bi = qgraphicsitem_cast<BookmarkItem *>(gi)) {
                 m_items.remove(bi->id());
                 m_scene->removeItem(bi);
                 bi->deleteLater();
+                removedAny = true;
+            } else if (auto *ni = qgraphicsitem_cast<NoteItem *>(gi)) {
+                m_notes.remove(ni->id());
+                m_scene->removeItem(ni);
+                ni->deleteLater();
+                removedAny = true;
             }
         }
-        if (!selected.isEmpty())
+        if (removedAny)
             saveToDisk();
         event->accept();
         return;

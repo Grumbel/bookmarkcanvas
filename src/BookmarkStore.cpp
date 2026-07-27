@@ -28,54 +28,113 @@ QString BookmarkStore::canvasFilePath()
     return dataDir() + "/canvas.json";
 }
 
-QVector<BookmarkRecord> BookmarkStore::load()
+static BookmarkRecord bookmarkFromJson(const QJsonObject &o)
 {
-    QVector<BookmarkRecord> result;
-    QFile f(canvasFilePath());
-    if (!f.open(QIODevice::ReadOnly))
-        return result;
-    QJsonDocument doc = QJsonDocument::fromJson(f.readAll());
-    f.close();
-    if (!doc.isArray())
-        return result;
-
-    for (const QJsonValue &v : doc.array()) {
-        QJsonObject o = v.toObject();
-        BookmarkRecord r;
-        r.id = o.value("id").toString();
-        r.url = o.value("url").toString();
-        r.title = o.value("title").toString();
-        r.browserCmd = o.value("browserCmd").toString();
-        r.thumbnailPath = o.value("thumbnailPath").toString();
-        r.cropMode = o.value("cropMode").toString("crop4x3") == "full" ? CropMode::FullPage : CropMode::Crop4x3;
-        r.pos = QPointF(o.value("x").toDouble(), o.value("y").toDouble());
-        r.size = QSizeF(o.value("w").toDouble(240), o.value("h").toDouble(200));
-        if (!r.id.isEmpty() && !r.url.isEmpty())
-            result.append(r);
-    }
-    return result;
+    BookmarkRecord r;
+    r.id = o.value("id").toString();
+    r.url = o.value("url").toString();
+    r.title = o.value("title").toString();
+    r.browserCmd = o.value("browserCmd").toString();
+    r.thumbnailPath = o.value("thumbnailPath").toString();
+    r.cropMode = o.value("cropMode").toString("crop4x3") == "full" ? CropMode::FullPage : CropMode::Crop4x3;
+    r.pos = QPointF(o.value("x").toDouble(), o.value("y").toDouble());
+    r.size = QSizeF(o.value("w").toDouble(240), o.value("h").toDouble(200));
+    return r;
 }
 
-void BookmarkStore::save(const QVector<BookmarkRecord> &records)
+static QJsonObject bookmarkToJson(const BookmarkRecord &r)
 {
-    QJsonArray arr;
-    for (const BookmarkRecord &r : records) {
-        QJsonObject o;
-        o["id"] = r.id;
-        o["url"] = r.url;
-        o["title"] = r.title;
-        o["browserCmd"] = r.browserCmd;
-        o["thumbnailPath"] = r.thumbnailPath;
-        o["cropMode"] = r.cropMode == CropMode::FullPage ? "full" : "crop4x3";
-        o["x"] = r.pos.x();
-        o["y"] = r.pos.y();
-        o["w"] = r.size.width();
-        o["h"] = r.size.height();
-        arr.append(o);
+    QJsonObject o;
+    o["id"] = r.id;
+    o["url"] = r.url;
+    o["title"] = r.title;
+    o["browserCmd"] = r.browserCmd;
+    o["thumbnailPath"] = r.thumbnailPath;
+    o["cropMode"] = r.cropMode == CropMode::FullPage ? "full" : "crop4x3";
+    o["x"] = r.pos.x();
+    o["y"] = r.pos.y();
+    o["w"] = r.size.width();
+    o["h"] = r.size.height();
+    return o;
+}
+
+static NoteRecord noteFromJson(const QJsonObject &o)
+{
+    NoteRecord r;
+    r.id = o.value("id").toString();
+    r.text = o.value("text").toString();
+    r.color = QColor(o.value("color").toString("#FFE08A"));
+    r.pos = QPointF(o.value("x").toDouble(), o.value("y").toDouble());
+    r.size = QSizeF(o.value("w").toDouble(200), o.value("h").toDouble(160));
+    return r;
+}
+
+static QJsonObject noteToJson(const NoteRecord &r)
+{
+    QJsonObject o;
+    o["id"] = r.id;
+    o["text"] = r.text;
+    o["color"] = r.color.name();
+    o["x"] = r.pos.x();
+    o["y"] = r.pos.y();
+    o["w"] = r.size.width();
+    o["h"] = r.size.height();
+    return o;
+}
+
+CanvasData BookmarkStore::load()
+{
+    CanvasData data;
+    QFile f(canvasFilePath());
+    if (!f.open(QIODevice::ReadOnly))
+        return data;
+    QJsonDocument doc = QJsonDocument::fromJson(f.readAll());
+    f.close();
+
+    if (doc.isArray()) {
+        // Old format: a bare array of bookmarks, no notes yet.
+        for (const QJsonValue &v : doc.array()) {
+            BookmarkRecord r = bookmarkFromJson(v.toObject());
+            if (!r.id.isEmpty() && !r.url.isEmpty())
+                data.bookmarks.append(r);
+        }
+        return data;
     }
+
+    if (!doc.isObject())
+        return data;
+
+    QJsonObject root = doc.object();
+    for (const QJsonValue &v : root.value("bookmarks").toArray()) {
+        BookmarkRecord r = bookmarkFromJson(v.toObject());
+        if (!r.id.isEmpty() && !r.url.isEmpty())
+            data.bookmarks.append(r);
+    }
+    for (const QJsonValue &v : root.value("notes").toArray()) {
+        NoteRecord r = noteFromJson(v.toObject());
+        if (!r.id.isEmpty())
+            data.notes.append(r);
+    }
+    return data;
+}
+
+void BookmarkStore::save(const CanvasData &data)
+{
+    QJsonArray bookmarksArr;
+    for (const BookmarkRecord &r : data.bookmarks)
+        bookmarksArr.append(bookmarkToJson(r));
+
+    QJsonArray notesArr;
+    for (const NoteRecord &r : data.notes)
+        notesArr.append(noteToJson(r));
+
+    QJsonObject root;
+    root["bookmarks"] = bookmarksArr;
+    root["notes"] = notesArr;
+
     QFile f(canvasFilePath());
     if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        f.write(QJsonDocument(arr).toJson(QJsonDocument::Indented));
+        f.write(QJsonDocument(root).toJson(QJsonDocument::Indented));
         f.close();
     }
 }

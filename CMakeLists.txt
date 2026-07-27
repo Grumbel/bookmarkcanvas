@@ -16,6 +16,7 @@ add_executable(bookmarkcanvas
     src/main.cpp
     src/CanvasView.cpp
     src/BookmarkItem.cpp
+    src/NoteItem.cpp
     src/ThumbnailGenerator.cpp
     src/BrowserSource.cpp
     src/BookmarkStore.cpp
