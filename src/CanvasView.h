@@ -1,0 +1,70 @@
+#pragma once
+
+#include <QGraphicsView>
+#include <QGraphicsScene>
+#include <QMainWindow>
+#include <QHash>
+#include "BookmarkItem.h"
+#include "ThumbnailGenerator.h"
+#include "BrowserSource.h"
+
+// The endless / infinite canvas. Bookmarks (BookmarkItem) live in a very
+// large QGraphicsScene; panning and zooming give the illusion of an
+// unbounded surface.
+class CanvasView : public QGraphicsView
+{
+    Q_OBJECT
+public:
+    explicit CanvasView(BrowserSource *browserSource, QWidget *parent = nullptr);
+
+    void setDefaultCropMode(CropMode mode) { m_defaultCropMode = mode; }
+    void loadFromDisk();
+    void saveToDisk();
+
+protected:
+    void dragEnterEvent(QDragEnterEvent *event) override;
+    void dragMoveEvent(QDragMoveEvent *event) override;
+    void dropEvent(QDropEvent *event) override;
+    void wheelEvent(QWheelEvent *event) override;
+    void mousePressEvent(QMouseEvent *event) override;
+    void mouseMoveEvent(QMouseEvent *event) override;
+    void mouseReleaseEvent(QMouseEvent *event) override;
+    void keyPressEvent(QKeyEvent *event) override;
+
+private slots:
+    void onThumbnailReady(QString id, QString outputPath, bool success, QString usedBrowser);
+    void onBookmarkOpenRequested(const QString &url, const QString &browserCmd);
+    void onBookmarkGeometryEdited();
+
+private:
+    struct PendingUrl { QString url; QString title; };
+    QVector<PendingUrl> extractUrls(const class QMimeData *mime) const;
+    void addBookmark(const QString &url, const QString &title, const QString &browserCmd,
+                      QPointF scenePos, const QString &id = QString(),
+                      const QString &existingThumb = QString(), CropMode mode = CropMode::Crop4x3,
+                      QSizeF size = QSizeF(240, 200));
+    void openUrl(const QString &url, const QString &browserCmd);
+    static QString newId();
+
+    QGraphicsScene *m_scene;
+    ThumbnailGenerator *m_thumbGen;
+    BrowserSource *m_browserSource; // not owned
+    CropMode m_defaultCropMode = CropMode::Crop4x3;
+    QHash<QString, BookmarkItem *> m_items; // id -> item
+
+    bool m_panning = false;
+    QPoint m_lastPanPoint;
+};
+
+// Thin QMainWindow wrapper: toolbar for the default-crop-mode toggle plus
+// the CanvasView as the central widget.
+class MainWindow : public QMainWindow
+{
+    Q_OBJECT
+public:
+    MainWindow();
+
+private:
+    CanvasView *m_canvas;
+    BrowserSource *m_browserSource;
+};
