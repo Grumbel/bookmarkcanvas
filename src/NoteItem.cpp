@@ -36,11 +36,12 @@ void NoteTextItem::keyPressEvent(QKeyEvent *event)
 
 // -------------------------------------------------------------------- NoteItem
 
-NoteItem::NoteItem(QString id, QString text, QColor color, QGraphicsItem *parent)
+NoteItem::NoteItem(QString id, QString text, QColor color, qreal fontPointSize, QGraphicsItem *parent)
     : QGraphicsObject(parent)
     , m_id(std::move(id))
     , m_color(color.isValid() ? color : QColor("#FFE08A"))
     , m_size(200, 160)
+    , m_fontPointSize(fontPointSize > 0 ? fontPointSize : 12.0)
 {
     setFlag(ItemIsMovable, true);
     setFlag(ItemIsSelectable, true);
@@ -54,7 +55,7 @@ NoteItem::NoteItem(QString id, QString text, QColor color, QGraphicsItem *parent
     m_textItem->setTextInteractionFlags(Qt::NoTextInteraction);
     m_textItem->setFlag(ItemIsFocusable, true);
     QFont f = m_textItem->font();
-    f.setPointSize(10);
+    f.setPointSizeF(m_fontPointSize);
     m_textItem->setFont(f);
     layoutTextItem();
 }
@@ -67,6 +68,15 @@ QString NoteItem::text() const
 void NoteItem::setColor(const QColor &c)
 {
     m_color = c;
+    update();
+}
+
+void NoteItem::setFontPointSize(qreal pts)
+{
+    m_fontPointSize = qBound(kMinFontSize, pts, kMaxFontSize);
+    QFont f = m_textItem->font();
+    f.setPointSizeF(m_fontPointSize);
+    m_textItem->setFont(f);
     update();
 }
 
@@ -94,9 +104,19 @@ QRectF NoteItem::handleRect() const
     return QRectF(m_size.width() - kHandleSize, m_size.height() - kHandleSize, kHandleSize, kHandleSize);
 }
 
+QRectF NoteItem::fontHandleRect() const
+{
+    return QRectF(0, m_size.height() - kHandleSize, kHandleSize, kHandleSize);
+}
+
 bool NoteItem::inResizeHandle(const QPointF &pos) const
 {
     return handleRect().contains(pos);
+}
+
+bool NoteItem::inFontHandle(const QPointF &pos) const
+{
+    return fontHandleRect().contains(pos);
 }
 
 void NoteItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *)
@@ -126,15 +146,34 @@ void NoteItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
         painter->drawRoundedRect(r.adjusted(1, 1, -1, -1), 4, 4);
     }
 
-    // Resize handle
+    // Box-resize handle (bottom-right): grows/shrinks the note's frame.
     painter->setPen(Qt::NoPen);
     painter->setBrush(QColor(0, 0, 0, isSelected() ? 120 : 60));
     painter->drawEllipse(handleRect().adjusted(4, 4, -2, -2));
+
+    // Font-size handle (bottom-left): grows/shrinks the text only. Drawn as
+    // a small "a" next to a large "A" so it reads as a text-size control
+    // rather than a duplicate resize corner.
+    QRectF fhr = fontHandleRect();
+    painter->setBrush(QColor(60, 40, 90, isSelected() ? 140 : 80));
+    painter->drawEllipse(fhr.adjusted(2, 2, -2, -2));
+    painter->setPen(QColor(255, 255, 255, 230));
+    QFont smallA("sans-serif", 6, QFont::Bold);
+    QFont bigA("sans-serif", 9, QFont::Bold);
+    painter->setFont(smallA);
+    painter->drawText(fhr.adjusted(2, 5, -7, -1), Qt::AlignLeft | Qt::AlignBottom, "a");
+    painter->setFont(bigA);
+    painter->drawText(fhr.adjusted(6, 1, -1, -3), Qt::AlignRight | Qt::AlignTop, "A");
 }
 
 void NoteItem::hoverMoveEvent(QGraphicsSceneHoverEvent *event)
 {
-    setCursor(inResizeHandle(event->pos()) ? Qt::SizeFDiagCursor : Qt::ArrowCursor);
+    if (inResizeHandle(event->pos()))
+        setCursor(Qt::SizeFDiagCursor);
+    else if (inFontHandle(event->pos()))
+        setCursor(Qt::SizeVerCursor);
+    else
+        setCursor(Qt::ArrowCursor);
     QGraphicsObject::hoverMoveEvent(event);
 }
 
@@ -144,6 +183,13 @@ void NoteItem::mousePressEvent(QGraphicsSceneMouseEvent *event)
         m_resizing = true;
         m_resizeStartMouse = event->scenePos();
         m_resizeStartSize = m_size;
+        event->accept();
+        return;
+    }
+    if (event->button() == Qt::LeftButton && inFontHandle(event->pos())) {
+        m_fontResizing = true;
+        m_fontResizeStartMouse = event->scenePos();
+        m_fontResizeStartSize = m_fontPointSize;
         event->accept();
         return;
     }
@@ -158,6 +204,14 @@ void NoteItem::mouseMoveEvent(QGraphicsSceneMouseEvent *event)
         event->accept();
         return;
     }
+    if (m_fontResizing) {
+        // Dragging the handle down/away from the note grows the text;
+        // dragging up/in shrinks it.
+        qreal deltaY = event->scenePos().y() - m_fontResizeStartMouse.y();
+        setFontPointSize(m_fontResizeStartSize + deltaY * 0.2);
+        event->accept();
+        return;
+    }
     QGraphicsObject::mouseMoveEvent(event);
 }
 
@@ -165,6 +219,12 @@ void NoteItem::mouseReleaseEvent(QGraphicsSceneMouseEvent *event)
 {
     if (m_resizing) {
         m_resizing = false;
+        emit geometryEdited();
+        event->accept();
+        return;
+    }
+    if (m_fontResizing) {
+        m_fontResizing = false;
         emit geometryEdited();
         event->accept();
         return;

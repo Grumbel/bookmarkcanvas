@@ -22,6 +22,7 @@ struct NoteRecord {
     QString id;
     QString text;
     QColor color;
+    qreal fontPointSize = 12.0;
     QPointF pos;
     QSizeF size;
 };

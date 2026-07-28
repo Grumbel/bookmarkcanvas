@@ -64,6 +64,7 @@ static NoteRecord noteFromJson(const QJsonObject &o)
     r.id = o.value("id").toString();
     r.text = o.value("text").toString();
     r.color = QColor(o.value("color").toString("#FFE08A"));
+    r.fontPointSize = o.value("fontSize").toDouble(12.0);
     r.pos = QPointF(o.value("x").toDouble(), o.value("y").toDouble());
     r.size = QSizeF(o.value("w").toDouble(200), o.value("h").toDouble(160));
     return r;
@@ -75,6 +76,7 @@ static QJsonObject noteToJson(const NoteRecord &r)
     o["id"] = r.id;
     o["text"] = r.text;
     o["color"] = r.color.name();
+    o["fontSize"] = r.fontPointSize;
     o["x"] = r.pos.x();
     o["y"] = r.pos.y();
     o["w"] = r.size.width();

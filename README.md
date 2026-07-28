@@ -25,6 +25,11 @@ was dragged from, when that can be detected.
   Double-click a note to edit its text inline (click away or press `Esc` to
   finish); right-click a note to change its color or remove it. Notes are
   movable and resizable exactly like bookmark cards.
+- **Two independent resize handles on notes**: the handle in the
+  bottom-**right** corner resizes the note's box (same as bookmark cards);
+  a separate handle in the bottom-**left** corner (marked with a small "a"
+  / large "A") resizes just the *text* — drag it down to grow the font,
+  up to shrink it, without changing the note's box size.
 - **Move & resize**: drag a card/note anywhere; drag the small handle in its
   bottom-right corner to resize.
 - **Reopen in the source browser**: while a link is being dragged, an X11
@@ -95,6 +100,7 @@ cmake --build build -j
 | Reopen bookmark                  | Double-click a card                      |
 | Move a card/note                 | Left-drag it                             |
 | Resize a card/note                | Left-drag the handle in its bottom-right corner |
+| Resize just a note's text        | Left-drag the "a/A" handle in its bottom-left corner |
 | Change display mode / remove bookmark | Right-click a bookmark card         |
 | Change color / remove note       | Right-click a note                       |
 | Pan canvas                       | Middle-mouse-drag                        |

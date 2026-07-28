@@ -29,7 +29,8 @@ class NoteItem : public QGraphicsObject
 {
     Q_OBJECT
 public:
-    explicit NoteItem(QString id, QString text, QColor color, QGraphicsItem *parent = nullptr);
+    explicit NoteItem(QString id, QString text, QColor color, qreal fontPointSize = 12.0,
+                       QGraphicsItem *parent = nullptr);
 
     enum { Type = UserType + 2 };
     int type() const override { return Type; }
@@ -41,9 +42,11 @@ public:
     QString text() const;
     QColor color() const { return m_color; }
     QSizeF size() const { return m_size; }
+    qreal fontPointSize() const { return m_fontPointSize; }
 
     void setSize(QSizeF s);
     void setColor(const QColor &c);
+    void setFontPointSize(qreal pts);
 
     void startEditing();
     void finishEditing(); // called by NoteTextItem when it loses focus
@@ -63,20 +66,29 @@ protected:
 
 private:
     bool inResizeHandle(const QPointF &pos) const;
-    QRectF handleRect() const;
+    bool inFontHandle(const QPointF &pos) const;
+    QRectF handleRect() const;      // bottom-right: resizes the note's box
+    QRectF fontHandleRect() const;  // bottom-left: resizes the text only
     void layoutTextItem();
 
     QString m_id;
     QColor m_color;
     QSizeF m_size;
+    qreal m_fontPointSize;
     NoteTextItem *m_textItem;
 
     bool m_resizing = false;
     QPointF m_resizeStartMouse;
     QSizeF m_resizeStartSize;
 
+    bool m_fontResizing = false;
+    QPointF m_fontResizeStartMouse;
+    qreal m_fontResizeStartSize = 0;
+
     static constexpr qreal kHandleSize = 16.0;
     static constexpr qreal kPadding = 10.0;
     static constexpr qreal kMinWidth = 90.0;
     static constexpr qreal kMinHeight = 70.0;
+    static constexpr qreal kMinFontSize = 6.0;
+    static constexpr qreal kMaxFontSize = 96.0;
 };

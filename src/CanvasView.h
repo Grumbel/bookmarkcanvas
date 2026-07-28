@@ -48,7 +48,8 @@ private:
                       const QString &existingThumb = QString(), CropMode mode = CropMode::Crop4x3,
                       QSizeF size = QSizeF(240, 200));
     NoteItem *addNote(const QString &text, const QColor &color, QPointF scenePos,
-                       const QString &id = QString(), QSizeF size = QSizeF(200, 160));
+                       const QString &id = QString(), QSizeF size = QSizeF(200, 160),
+                       qreal fontPointSize = 12.0);
     void openUrl(const QString &url, const QString &browserCmd);
     static QString newId();
 

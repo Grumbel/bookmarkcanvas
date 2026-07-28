@@ -174,10 +174,10 @@ void CanvasView::addBookmark(const QString &url, const QString &title, const QSt
 }
 
 NoteItem *CanvasView::addNote(const QString &text, const QColor &color, QPointF scenePos,
-                               const QString &idIn, QSizeF size)
+                               const QString &idIn, QSizeF size, qreal fontPointSize)
 {
     const QString id = idIn.isEmpty() ? newId() : idIn;
-    auto *note = new NoteItem(id, text, color);
+    auto *note = new NoteItem(id, text, color, fontPointSize);
     note->setSize(size);
     note->setPos(scenePos);
     m_scene->addItem(note);
@@ -243,7 +243,7 @@ void CanvasView::loadFromDisk()
     for (const BookmarkRecord &r : data.bookmarks)
         addBookmark(r.url, r.title, r.browserCmd, r.pos, r.id, r.thumbnailPath, r.cropMode, r.size);
     for (const NoteRecord &r : data.notes)
-        addNote(r.text, r.color, r.pos, r.id, r.size);
+        addNote(r.text, r.color, r.pos, r.id, r.size, r.fontPointSize);
 }
 
 void CanvasView::saveToDisk()
@@ -274,6 +274,7 @@ void CanvasView::saveToDisk()
         r.id = note->id();
         r.text = note->text();
         r.color = note->color();
+        r.fontPointSize = note->fontPointSize();
         r.pos = note->pos();
         r.size = note->size();
         data.notes.append(r);
