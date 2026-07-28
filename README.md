@@ -21,6 +21,16 @@ was dragged from, when that can be detected.
 - **Per-card display mode**: right-click a card to switch between a
   **4:3 center-crop** and the **full captured page** (letterboxed). A
   toolbar toggle sets the default for newly added bookmarks.
+- **Standard menu bar & toolbar**:
+  - **File** — New Note (`Ctrl+N`), Save Now (`Ctrl+S`), Quit (`Ctrl+Q`)
+  - **Edit** — Select All (`Ctrl+A`), Delete Selected (`Del`)
+  - **View** — Zoom In (`Ctrl++`), Zoom Out (`Ctrl+-`), Actual Size/100%
+    (`Ctrl+0`), Zoom to Fit All (`Ctrl+9`), Zoom to Selection (`Ctrl+8`),
+    plus the default new-bookmark display mode (4:3 crop / full page)
+  - The toolbar mirrors the most-used actions (New Note, the zoom tools,
+    display-mode toggle) as one-click buttons; "Delete Selected" and
+    "Zoom to Selection" automatically enable/disable based on whether
+    anything is currently selected.
 - **Sticky notes**: right-click empty canvas space → **Add sticky note**.
   Double-click a note to edit its text inline (click away or press `Esc` to
   finish); right-click a note to change its color or remove it. Notes are
@@ -104,6 +114,12 @@ cmake --build build -j
 | Change display mode / remove bookmark | Right-click a bookmark card         |
 | Change color / remove note       | Right-click a note                       |
 | Pan canvas                       | Middle-mouse-drag                        |
-| Zoom canvas                      | Scroll wheel                             |
+| Zoom canvas (freeform)            | Scroll wheel                             |
+| Zoom in / out (stepped)          | `Ctrl++` / `Ctrl+-` (or View menu / toolbar) |
+| Zoom to actual size (100%)       | `Ctrl+0`                                 |
+| Zoom to fit everything            | `Ctrl+9`                                 |
+| Zoom to fit selection             | `Ctrl+8` (enabled once something's selected) |
+| Select all                       | `Ctrl+A`                                 |
 | Delete selected card(s)/note(s)  | `Delete` / `Backspace`                   |
-| Reset zoom                       | `Ctrl+0`                                 |
+| New note (at view center)        | `Ctrl+N`                                 |
+| Save now                         | `Ctrl+S`                                 |

@@ -12,6 +12,9 @@
 #include <QDesktopServices>
 #include <QUrl>
 #include <QToolBar>
+#include <QMenuBar>
+#include <QMenu>
+#include <QIcon>
 #include <QActionGroup>
 #include <QStatusBar>
 #include <QRegularExpression>
@@ -47,6 +50,9 @@ CanvasView::CanvasView(BrowserSource *browserSource, QWidget *parent)
     setViewportUpdateMode(QGraphicsView::SmartViewportUpdate);
 
     connect(m_thumbGen, &ThumbnailGenerator::thumbnailReady, this, &CanvasView::onThumbnailReady);
+    connect(m_scene, &QGraphicsScene::selectionChanged, this, [this]() {
+        emit selectionAvailable(!m_scene->selectedItems().isEmpty());
+    });
 }
 
 QString CanvasView::newId()
@@ -353,32 +359,132 @@ void CanvasView::contextMenuEvent(QContextMenuEvent *event)
 void CanvasView::keyPressEvent(QKeyEvent *event)
 {
     if (event->key() == Qt::Key_Delete || event->key() == Qt::Key_Backspace) {
-        const QList<QGraphicsItem *> selected = m_scene->selectedItems();
-        bool removedAny = false;
-        for (QGraphicsItem *gi : selected) {
-            if (auto *bi = qgraphicsitem_cast<BookmarkItem *>(gi)) {
-                m_items.remove(bi->id());
-                m_scene->removeItem(bi);
-                bi->deleteLater();
-                removedAny = true;
-            } else if (auto *ni = qgraphicsitem_cast<NoteItem *>(gi)) {
-                m_notes.remove(ni->id());
-                m_scene->removeItem(ni);
-                ni->deleteLater();
-                removedAny = true;
-            }
-        }
-        if (removedAny)
-            saveToDisk();
+        deleteSelected();
         event->accept();
         return;
     }
-    if (event->matches(QKeySequence::ZoomIn) || (event->modifiers() & Qt::ControlModifier && event->key() == Qt::Key_0)) {
-        resetTransform();
+    if (event->matches(QKeySequence::ZoomIn)) {
+        zoomIn();
+        event->accept();
+        return;
+    }
+    if (event->matches(QKeySequence::ZoomOut)) {
+        zoomOut();
+        event->accept();
+        return;
+    }
+    if (event->modifiers() & Qt::ControlModifier && event->key() == Qt::Key_0) {
+        actualSize();
+        event->accept();
+        return;
+    }
+    if (event->matches(QKeySequence::SelectAll)) {
+        selectAll();
         event->accept();
         return;
     }
     QGraphicsView::keyPressEvent(event);
+}
+
+// -------------------------------------------------------------- Zoom / edit
+
+void CanvasView::zoomByFactor(double factor)
+{
+    double newScale = transform().m11() * factor;
+    if (newScale < 0.05 || newScale > 8.0)
+        return;
+    scale(factor, factor);
+}
+
+void CanvasView::zoomIn()
+{
+    zoomByFactor(1.25);
+}
+
+void CanvasView::zoomOut()
+{
+    zoomByFactor(1.0 / 1.25);
+}
+
+void CanvasView::actualSize()
+{
+    resetTransform();
+}
+
+QRectF CanvasView::allItemsBoundingRect() const
+{
+    QRectF r;
+    for (BookmarkItem *item : m_items) {
+        if (item)
+            r = r.united(item->sceneBoundingRect());
+    }
+    for (NoteItem *note : m_notes) {
+        if (note)
+            r = r.united(note->sceneBoundingRect());
+    }
+    return r;
+}
+
+void CanvasView::zoomToRect(const QRectF &sceneRect)
+{
+    if (sceneRect.isEmpty())
+        return;
+    // Pad a little so the fitted content isn't flush against the viewport edge.
+    const qreal margin = qMax(sceneRect.width(), sceneRect.height()) * 0.08 + 20.0;
+    fitInView(sceneRect.adjusted(-margin, -margin, margin, margin), Qt::KeepAspectRatio);
+}
+
+void CanvasView::zoomToFit()
+{
+    QRectF r = allItemsBoundingRect();
+    if (r.isEmpty())
+        return;
+    zoomToRect(r);
+}
+
+void CanvasView::zoomToSelection()
+{
+    QRectF r;
+    for (QGraphicsItem *gi : m_scene->selectedItems())
+        r = r.united(gi->sceneBoundingRect());
+    if (r.isEmpty())
+        return; // nothing selected - caller should have this action disabled
+    zoomToRect(r);
+}
+
+void CanvasView::addNoteAtCenter()
+{
+    QPointF centerScene = mapToScene(viewport()->rect().center());
+    NoteItem *note = addNote(QString(), QColor("#FFE08A"), centerScene);
+    note->startEditing();
+    saveToDisk();
+}
+
+void CanvasView::deleteSelected()
+{
+    const QList<QGraphicsItem *> selected = m_scene->selectedItems();
+    bool removedAny = false;
+    for (QGraphicsItem *gi : selected) {
+        if (auto *bi = qgraphicsitem_cast<BookmarkItem *>(gi)) {
+            m_items.remove(bi->id());
+            m_scene->removeItem(bi);
+            bi->deleteLater();
+            removedAny = true;
+        } else if (auto *ni = qgraphicsitem_cast<NoteItem *>(gi)) {
+            m_notes.remove(ni->id());
+            m_scene->removeItem(ni);
+            ni->deleteLater();
+            removedAny = true;
+        }
+    }
+    if (removedAny)
+        saveToDisk();
+}
+
+void CanvasView::selectAll()
+{
+    for (QGraphicsItem *item : m_scene->items())
+        item->setSelected(true);
 }
 
 // ---------------------------------------------------------------- MainWindow
@@ -393,10 +499,71 @@ MainWindow::MainWindow()
     setWindowTitle("Bookmark Canvas");
     resize(1400, 900);
 
-    QToolBar *tb = addToolBar("Display");
-    tb->setMovable(false);
-    QAction *crop43Act = tb->addAction("New bookmarks: 4:3 crop");
-    QAction *fullAct = tb->addAction("New bookmarks: full page");
+    buildMenusAndToolbar();
+
+    statusBar()->showMessage(
+        "Drag links here to bookmark them  ·  double-click to reopen  ·  "
+        "drag to move  ·  corner handle to resize  ·  right-click for options  ·  "
+        "middle-drag to pan  ·  wheel to zoom");
+
+    m_canvas->loadFromDisk();
+}
+
+void MainWindow::buildMenusAndToolbar()
+{
+    // ---- File menu ----
+    QMenu *fileMenu = menuBar()->addMenu("&File");
+    QAction *newNoteAct = fileMenu->addAction("New &Note");
+    newNoteAct->setShortcut(QKeySequence("Ctrl+N"));
+    connect(newNoteAct, &QAction::triggered, m_canvas, &CanvasView::addNoteAtCenter);
+
+    fileMenu->addSeparator();
+    QAction *saveAct = fileMenu->addAction("&Save Now");
+    saveAct->setShortcut(QKeySequence::Save);
+    connect(saveAct, &QAction::triggered, m_canvas, &CanvasView::saveToDisk);
+
+    fileMenu->addSeparator();
+    QAction *quitAct = fileMenu->addAction("&Quit");
+    quitAct->setShortcut(QKeySequence::Quit);
+    connect(quitAct, &QAction::triggered, this, &QWidget::close);
+
+    // ---- Edit menu ----
+    QMenu *editMenu = menuBar()->addMenu("&Edit");
+    QAction *selectAllAct = editMenu->addAction("Select &All");
+    selectAllAct->setShortcut(QKeySequence::SelectAll);
+    connect(selectAllAct, &QAction::triggered, m_canvas, &CanvasView::selectAll);
+
+    m_deleteAct = editMenu->addAction("&Delete Selected");
+    m_deleteAct->setShortcut(QKeySequence::Delete);
+    m_deleteAct->setEnabled(false);
+    connect(m_deleteAct, &QAction::triggered, m_canvas, &CanvasView::deleteSelected);
+
+    // ---- View menu (zoom tools) ----
+    QMenu *viewMenu = menuBar()->addMenu("&View");
+    QAction *zoomInAct = viewMenu->addAction("Zoom &In");
+    zoomInAct->setShortcut(QKeySequence::ZoomIn);
+    connect(zoomInAct, &QAction::triggered, m_canvas, &CanvasView::zoomIn);
+
+    QAction *zoomOutAct = viewMenu->addAction("Zoom &Out");
+    zoomOutAct->setShortcut(QKeySequence::ZoomOut);
+    connect(zoomOutAct, &QAction::triggered, m_canvas, &CanvasView::zoomOut);
+
+    QAction *actualSizeAct = viewMenu->addAction("&Actual Size (100%)");
+    actualSizeAct->setShortcut(QKeySequence("Ctrl+0"));
+    connect(actualSizeAct, &QAction::triggered, m_canvas, &CanvasView::actualSize);
+
+    QAction *zoomFitAct = viewMenu->addAction("Zoom to &Fit All");
+    zoomFitAct->setShortcut(QKeySequence("Ctrl+9"));
+    connect(zoomFitAct, &QAction::triggered, m_canvas, &CanvasView::zoomToFit);
+
+    m_zoomToSelectionAct = viewMenu->addAction("Zoom to &Selection");
+    m_zoomToSelectionAct->setShortcut(QKeySequence("Ctrl+8"));
+    m_zoomToSelectionAct->setEnabled(false);
+    connect(m_zoomToSelectionAct, &QAction::triggered, m_canvas, &CanvasView::zoomToSelection);
+
+    viewMenu->addSeparator();
+    QAction *crop43Act = viewMenu->addAction("New Bookmarks: 4:3 Crop");
+    QAction *fullAct = viewMenu->addAction("New Bookmarks: Full Page");
     crop43Act->setCheckable(true);
     fullAct->setCheckable(true);
     crop43Act->setChecked(true);
@@ -411,10 +578,31 @@ MainWindow::MainWindow()
         if (on) m_canvas->setDefaultCropMode(CropMode::FullPage);
     });
 
-    statusBar()->showMessage(
-        "Drag links here to bookmark them  ·  double-click to reopen  ·  "
-        "drag to move  ·  corner handle to resize  ·  right-click for options  ·  "
-        "middle-drag to pan  ·  wheel to zoom");
+    // Selection-dependent actions follow the canvas's selection state.
+    connect(m_canvas, &CanvasView::selectionAvailable, m_zoomToSelectionAct, &QAction::setEnabled);
+    connect(m_canvas, &CanvasView::selectionAvailable, m_deleteAct, &QAction::setEnabled);
 
-    m_canvas->loadFromDisk();
+    // ---- Toolbar (mirrors the most commonly used View/File actions) ----
+    QToolBar *tb = addToolBar("Main Toolbar");
+    tb->setObjectName("mainToolbar");
+    tb->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
+    tb->setMovable(false);
+
+    zoomInAct->setIcon(QIcon::fromTheme("zoom-in"));
+    zoomOutAct->setIcon(QIcon::fromTheme("zoom-out"));
+    actualSizeAct->setIcon(QIcon::fromTheme("zoom-original"));
+    zoomFitAct->setIcon(QIcon::fromTheme("zoom-fit-best"));
+    m_zoomToSelectionAct->setIcon(QIcon::fromTheme("zoom-select"));
+    newNoteAct->setIcon(QIcon::fromTheme("note", QIcon::fromTheme("insert-text")));
+
+    tb->addAction(newNoteAct);
+    tb->addSeparator();
+    tb->addAction(zoomInAct);
+    tb->addAction(zoomOutAct);
+    tb->addAction(actualSizeAct);
+    tb->addAction(zoomFitAct);
+    tb->addAction(m_zoomToSelectionAct);
+    tb->addSeparator();
+    tb->addAction(crop43Act);
+    tb->addAction(fullAct);
 }

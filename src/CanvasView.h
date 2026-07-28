@@ -4,6 +4,7 @@
 #include <QGraphicsScene>
 #include <QMainWindow>
 #include <QHash>
+#include <QAction>
 #include "BookmarkItem.h"
 #include "NoteItem.h"
 #include "ThumbnailGenerator.h"
@@ -21,6 +22,21 @@ public:
     void setDefaultCropMode(CropMode mode) { m_defaultCropMode = mode; }
     void loadFromDisk();
     void saveToDisk();
+
+    bool hasItems() const { return !m_items.isEmpty() || !m_notes.isEmpty(); }
+
+public slots:
+    void zoomIn();
+    void zoomOut();
+    void zoomToFit();       // fit everything on the canvas in the viewport
+    void zoomToSelection(); // fit just the selected item(s)
+    void actualSize();      // reset to 100%
+    void addNoteAtCenter(); // used by the "New Note" menu/toolbar action
+    void deleteSelected();
+    void selectAll();
+
+signals:
+    void selectionAvailable(bool hasSelection); // for enabling "Zoom to Selection" / "Delete"
 
 protected:
     void dragEnterEvent(QDragEnterEvent *event) override;
@@ -52,6 +68,9 @@ private:
                        qreal fontPointSize = 12.0);
     void openUrl(const QString &url, const QString &browserCmd);
     static QString newId();
+    void zoomByFactor(double factor);
+    void zoomToRect(const QRectF &sceneRect);
+    QRectF allItemsBoundingRect() const;
 
     QGraphicsScene *m_scene;
     ThumbnailGenerator *m_thumbGen;
@@ -64,8 +83,8 @@ private:
     QPoint m_lastPanPoint;
 };
 
-// Thin QMainWindow wrapper: toolbar for the default-crop-mode toggle plus
-// the CanvasView as the central widget.
+// QMainWindow shell: standard menu bar + toolbar (zoom tools, note/bookmark
+// display options) wrapped around the CanvasView.
 class MainWindow : public QMainWindow
 {
     Q_OBJECT
@@ -73,6 +92,10 @@ public:
     MainWindow();
 
 private:
+    void buildMenusAndToolbar();
+
     CanvasView *m_canvas;
     BrowserSource *m_browserSource;
+    QAction *m_zoomToSelectionAct = nullptr;
+    QAction *m_deleteAct = nullptr;
 };
