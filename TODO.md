@@ -5,49 +5,37 @@ this file + the repo alone.
 
 ## Tip
 
-**Current tip: bookmarkcanvas-001-icons-desktop-flake** (shipped)..
+**Current tip: bookmarkcanvas-002-about-store-test** (shipped).
 
-**Next bundle number: 002**.
+**Next bundle number: 003**.
 
-Base before this tip: upstream `master` @ `b63c0fc` (“Add classic menu and toolbar”).
+Base: tip **001** @ `0df9233`.
 
-## Status (2026-09-11) — icons, desktop, flake helpers, menu/toolbar
+## Status (2026-09-11) — About, save-on-close, store API + smoke test
 
 ### Done
-- [x] `AGENTS.md` — project intent, build, architecture, policies
-- [x] `TODO.md` — this file
-- [x] Toolbar/menu rework:
-  - Icons on all File/Edit/View actions via `Icons::action` (theme → bundled SVG)
-  - Toolbar: icon-only, 22px; adds **Save** and **Delete**; crop modes keep icons
-  - Tooltips / status tips on actions
-  - Window + application icon
-- [x] SVG action icons under `data/icons/actions/`
-- [x] App icon `data/icons/hicolor/scalable/apps/bookmarkcanvas.svg`
-- [x] `data/bookmarkcanvas.desktop`
-- [x] CMake install of binary, desktop file, hicolor app icon, action SVGs
-- [x] `BOOKMARKCANVAS_DATADIR` compile definition + runtime discovery in `Icons.cpp`
-- [x] `nix flake check` (`checks.default` / `checks.bookmarkcanvas`)
-- [x] `nix develop` helpers: `bookmarkcanvas-configure|build|run|run-gdb` (biltoo-style)
-- [x] README Nix section updated
+- [x] Help → About dialog (version, description, license, source link)
+- [x] `MainWindow::closeEvent` saves the canvas before quit
+- [x] `BookmarkStore::loadFromFile` / `saveToFile` path API
+- [x] Optional `BOOKMARKCANVAS_DATA_DIR` env override for data root
+- [x] `tests/store_roundtrip` CTest (modern + legacy JSON array format)
+- [x] Flake package `doCheck` / `ctest` so `nix flake check` runs the smoke test
+- [x] `BOOKMARKCANVAS_VERSION` compile define + `QApplication::setApplicationVersion`
 
-### Verification notes (no local Qt6/nix in the agent sandbox)
-- Code paths reviewed; **binary not executed** in this environment (no Qt6/nix).
-- Suggest on a real machine: `nix flake check` and `nix develop -c bookmarkcanvas-run`.
-- Residual risks:
-  - Theme vs bundled SVG preference depends on whether `fromTheme` returns
-    non-empty sizes; minimal themes should fall through to SVGs.
-  - `note` is not a standard FreeDesktop name; bundled `note.svg` is the
-    intended artwork.
-  - Auto-save on every geometry/edit path remains; no explicit `closeEvent`
-    save (pre-existing). Thumbnail generator still needs Chromium on `PATH`.
-
-### Follow-ups (optional, not in this tip)
-- [ ] About dialog / Help menu
-- [ ] REUSE / SPDX if the project is relicensed or standardized
-- [ ] Unit/smoke test for `BookmarkStore` JSON round-trip under `nix flake check`
+### Follow-ups (optional)
+- [ ] REUSE / SPDX if standardized
 - [ ] Wayland-native source-browser detection (currently X11 XDND only)
+- [ ] `bookmarkcanvas --help` / `--version` CLI flags
+- [ ] Confirm icon fallbacks on a minimal icon theme (Adwaita/Breeze/none)
+
+### Verification notes
+- Sandbox still has no Qt6/nix; tests not executed here.
+- On a real machine: `nix flake check` should build and run `store_roundtrip`.
 
 ## Done log
+
+### 002 — about-store-test
+- About dialog, save-on-close, path-based store API, CTest round-trip, flake check runs ctest.
 
 ### 001 — icons-desktop-flake
 - Continuity docs, icons, desktop, DATADIR, flake check + run scripts, toolbar polish.
