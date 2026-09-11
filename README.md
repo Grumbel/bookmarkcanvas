@@ -81,15 +81,23 @@ Or run directly without installing:
 nix run .
 ```
 
-A dev shell with all dependencies (Qt6, cmake, xcb/X11 headers, Chromium)
-is also available:
+`nix flake check` builds the package (same derivation as `nix build`).
+
+A dev shell with all dependencies (Qt6, cmake, ninja, xcb/X11, Chromium, gdb)
+and out-of-tree helpers:
 
 ```sh
 nix develop
-cmake -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build -j
-./build/bookmarkcanvas
+bookmarkcanvas-configure   # cmake -S . -B $BOOKMARKCANVAS_BUILD_DIR -G Ninja
+bookmarkcanvas-build       # incremental build
+bookmarkcanvas-run         # build + run
+bookmarkcanvas-run-gdb     # build + gdb --args
 ```
+
+Default build directory is `/tmp/bookmarkcanvas-build` (override with
+`BOOKMARKCANVAS_BUILD_DIR`). Helpers are real PATH scripts, so
+`nix develop -c bookmarkcanvas-run` works. The shell sets `XDG_DATA_DIRS`
+and `BOOKMARKCANVAS_DATADIR` so in-tree icons resolve without install.
 
 ### With plain CMake (Debian/Ubuntu)
 
