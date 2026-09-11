@@ -13,8 +13,8 @@ It is **not** a general browser, web archive, or full personal knowledge base.
 Keep the surface small: canvas + cards + notes + local JSON persistence.
 
 See [TODO.md](TODO.md) for the roadmap and open work.
-Latest agent handoff: **TODO.md → bookmarkcanvas-002-about-store-test**.
-Next bundle number: **003** (after shipping 002).
+Latest agent handoff: **TODO.md → bookmarkcanvas-003-version-cli**.
+Next bundle number: **004** (after shipping 003).
 
 ## Build & run
 
@@ -26,7 +26,10 @@ Next bundle number: **003** (after shipping 002).
     `BOOKMARKCANVAS_BUILD_DIR`)
   - Also: `nix develop -c bookmarkcanvas-run` (helpers are real PATH scripts)
   - `nix build` / `nix run` – packaged binary (Chromium on `PATH` for thumbnails)
-  - `nix flake check` – builds the package
+  - `nix flake check` – builds the package + CTest
+- Version: root `VERSION` file; dev builds append `.N+gHASH` (same as biltoo).
+  Packaged builds pass `-DPROJECT_VERSION_FULL` from the flake. CLI:
+  `bookmarkcanvas --version` / `--help`.
 - Plain CMake (Debian/Ubuntu): see [README.md](README.md).
 
 Installed layout uses `DATADIR` (CMake `BOOKMARKCANVAS_DATADIR`) for icons
