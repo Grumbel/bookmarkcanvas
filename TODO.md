@@ -5,7 +5,7 @@ this file + the repo alone.
 
 ## Tip
 
-**Current tip: bookmarkcanvas-001-icons-desktop-flake** (in progress → ship as bundle).
+**Current tip: bookmarkcanvas-001-icons-desktop-flake** (shipped)..
 
 **Next bundle number: 002**.
 
