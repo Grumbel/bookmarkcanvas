@@ -14,6 +14,8 @@
 #include <QUrl>
 #include <QToolBar>
 #include <QSize>
+#include <QMessageBox>
+#include <QCloseEvent>
 #include <QMenuBar>
 #include <QMenu>
 #include <QIcon>
@@ -628,7 +630,46 @@ void MainWindow::buildMenusAndToolbar()
     tb->addAction(crop43Act);
     tb->addAction(fullAct);
 
+    // ---- Help ----
+    QMenu *helpMenu = menuBar()->addMenu("&Help");
+    QAction *aboutAct = helpMenu->addAction(Icons::action("help-about"), "&About Bookmark Canvas");
+    aboutAct->setToolTip(QStringLiteral("About this application"));
+    connect(aboutAct, &QAction::triggered, this, &MainWindow::showAbout);
+
     const QIcon winIcon = Icons::application();
     if (!winIcon.isNull())
         setWindowIcon(winIcon);
+}
+
+void MainWindow::showAbout()
+{
+#ifndef BOOKMARKCANVAS_VERSION
+#define BOOKMARKCANVAS_VERSION "0.1.0"
+#endif
+    const QString text = QStringLiteral(
+        "<h3>Bookmark Canvas %1</h3>"
+        "<p>An endless-canvas bookmark manager for Linux.</p>"
+        "<p>Drag links from your browser onto the canvas; they become "
+        "movable, resizable thumbnail cards. Sticky notes share the same "
+        "scene.</p>"
+        "<p>Source: "
+        "<a href="https://github.com/Grumbel/bookmarkcanvas">"
+        "github.com/Grumbel/bookmarkcanvas</a></p>"
+        "<p>License: MIT</p>"
+    ).arg(QStringLiteral(BOOKMARKCANVAS_VERSION));
+
+    QMessageBox box(this);
+    box.setWindowTitle(QStringLiteral("About Bookmark Canvas"));
+    box.setTextFormat(Qt::RichText);
+    box.setText(text);
+    box.setIconPixmap(Icons::application().pixmap(64, 64));
+    box.setStandardButtons(QMessageBox::Ok);
+    box.exec();
+}
+
+void MainWindow::closeEvent(QCloseEvent *event)
+{
+    if (m_canvas)
+        m_canvas->saveToDisk();
+    QMainWindow::closeEvent(event);
 }

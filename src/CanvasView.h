@@ -91,8 +91,12 @@ class MainWindow : public QMainWindow
 public:
     MainWindow();
 
+protected:
+    void closeEvent(QCloseEvent *event) override;
+
 private:
     void buildMenusAndToolbar();
+    void showAbout();
 
     CanvasView *m_canvas;
     BrowserSource *m_browserSource;
