@@ -131,3 +131,5 @@ cmake --build build -j
 | Delete selected card(s)/note(s)  | `Delete` / `Backspace`                   |
 | New note (at view center)        | `Ctrl+N`                                 |
 | Save now                         | `Ctrl+S`                                 |
+| Show version                      | CLI: `bookmarkcanvas --version`          |
+| Show help                         | CLI: `bookmarkcanvas --help`             |

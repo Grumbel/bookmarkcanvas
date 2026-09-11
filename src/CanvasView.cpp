@@ -643,9 +643,6 @@ void MainWindow::buildMenusAndToolbar()
 
 void MainWindow::showAbout()
 {
-#ifndef BOOKMARKCANVAS_VERSION
-#define BOOKMARKCANVAS_VERSION "0.1.0"
-#endif
     const QString text = QStringLiteral(
         "<h3>Bookmark Canvas %1</h3>"
         "<p>An endless-canvas bookmark manager for Linux.</p>"
@@ -656,7 +653,7 @@ void MainWindow::showAbout()
         "<a href="https://github.com/Grumbel/bookmarkcanvas">"
         "github.com/Grumbel/bookmarkcanvas</a></p>"
         "<p>License: MIT</p>"
-    ).arg(QStringLiteral(BOOKMARKCANVAS_VERSION));
+    ).arg(QApplication::applicationVersion());
 
     QMessageBox box(this);
     box.setWindowTitle(QStringLiteral("About Bookmark Canvas"));

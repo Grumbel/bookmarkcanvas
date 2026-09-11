@@ -1,18 +1,25 @@
-#include <QApplication>
 #include "CanvasView.h"
 #include "Icons.h"
+#include "version.h"
+
+#include <QApplication>
+#include <QCommandLineParser>
 
 int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
-    QApplication::setApplicationName("bookmarkcanvas");
-    QApplication::setApplicationDisplayName("Bookmark Canvas");
-    QApplication::setOrganizationName("bookmarkcanvas");
-#ifndef BOOKMARKCANVAS_VERSION
-#define BOOKMARKCANVAS_VERSION "0.1.0"
-#endif
-    QApplication::setApplicationVersion(QStringLiteral(BOOKMARKCANVAS_VERSION));
+    QApplication::setApplicationName(QStringLiteral("bookmarkcanvas"));
+    QApplication::setApplicationDisplayName(QStringLiteral("Bookmark Canvas"));
+    QApplication::setOrganizationName(QStringLiteral("bookmarkcanvas"));
+    QApplication::setApplicationVersion(QStringLiteral(BOOKMARKCANVAS_VERSION_STRING));
     QApplication::setDesktopFileName(QStringLiteral("bookmarkcanvas"));
+
+    QCommandLineParser parser;
+    parser.setApplicationDescription(
+        QStringLiteral("Endless-canvas bookmark manager with drag-and-drop thumbnails"));
+    parser.addHelpOption();
+    parser.addVersionOption();
+    parser.process(app);
 
     const QIcon appIcon = Icons::application();
     if (!appIcon.isNull())
