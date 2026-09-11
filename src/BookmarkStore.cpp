@@ -9,6 +9,14 @@
 
 QString BookmarkStore::dataDir()
 {
+    // Optional override for tests / portable runs.
+    const QByteArray env = qgetenv("BOOKMARKCANVAS_DATA_DIR");
+    if (!env.isEmpty()) {
+        const QString dir = QString::fromLocal8Bit(env);
+        QDir().mkpath(dir);
+        return dir;
+    }
+
     QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     if (dir.isEmpty())
         dir = QDir::homePath() + "/.local/share/bookmarkcanvas";
@@ -84,10 +92,10 @@ static QJsonObject noteToJson(const NoteRecord &r)
     return o;
 }
 
-CanvasData BookmarkStore::load()
+CanvasData BookmarkStore::loadFromFile(const QString &path)
 {
     CanvasData data;
-    QFile f(canvasFilePath());
+    QFile f(path);
     if (!f.open(QIODevice::ReadOnly))
         return data;
     QJsonDocument doc = QJsonDocument::fromJson(f.readAll());
@@ -120,7 +128,7 @@ CanvasData BookmarkStore::load()
     return data;
 }
 
-void BookmarkStore::save(const CanvasData &data)
+bool BookmarkStore::saveToFile(const QString &path, const CanvasData &data)
 {
     QJsonArray bookmarksArr;
     for (const BookmarkRecord &r : data.bookmarks)
@@ -134,9 +142,20 @@ void BookmarkStore::save(const CanvasData &data)
     root["bookmarks"] = bookmarksArr;
     root["notes"] = notesArr;
 
-    QFile f(canvasFilePath());
-    if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        f.write(QJsonDocument(root).toJson(QJsonDocument::Indented));
-        f.close();
-    }
+    QFile f(path);
+    if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate))
+        return false;
+    f.write(QJsonDocument(root).toJson(QJsonDocument::Indented));
+    f.close();
+    return true;
+}
+
+CanvasData BookmarkStore::load()
+{
+    return loadFromFile(canvasFilePath());
+}
+
+void BookmarkStore::save(const CanvasData &data)
+{
+    saveToFile(canvasFilePath(), data);
 }

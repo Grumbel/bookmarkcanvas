@@ -41,6 +41,10 @@ public:
     static QString thumbnailsDir();
     static QString canvasFilePath();
 
+    // Path-based API (used by the app and by the round-trip smoke test).
+    static CanvasData loadFromFile(const QString &path);
+    static bool saveToFile(const QString &path, const CanvasData &data);
+
     static CanvasData load();
     static void save(const CanvasData &data);
 };

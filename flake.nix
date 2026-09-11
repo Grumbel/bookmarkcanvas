@@ -35,6 +35,13 @@
             "-DBOOKMARKCANVAS_DATADIR=${placeholder "out"}/share/bookmarkcanvas"
           ];
 
+          doCheck = true;
+          checkPhase = ''
+            runHook preCheck
+            ctest --output-on-failure
+            runHook postCheck
+          '';
+
           # Headless Chromium for thumbnail generation / reopen fallbacks.
           postFixup = ''
             wrapProgram $out/bin/bookmarkcanvas \

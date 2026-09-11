@@ -11,6 +11,7 @@ pkg_check_modules(XCB REQUIRED xcb)
 pkg_check_modules(X11 REQUIRED x11)
 
 include(GNUInstallDirs)
+include(CTest)
 
 # Runtime data root for icons (and anything else we ship under share/).
 # Packaging should pass -DBOOKMARKCANVAS_DATADIR=.../share/bookmarkcanvas
@@ -19,8 +20,7 @@ if(NOT DEFINED BOOKMARKCANVAS_DATADIR OR BOOKMARKCANVAS_DATADIR STREQUAL "")
   set(BOOKMARKCANVAS_DATADIR "${CMAKE_INSTALL_FULL_DATADIR}/bookmarkcanvas")
 endif()
 
-add_executable(bookmarkcanvas
-    src/main.cpp
+set(BOOKMARKCANVAS_CORE_SOURCES
     src/Icons.cpp
     src/CanvasView.cpp
     src/BookmarkItem.cpp
@@ -30,8 +30,14 @@ add_executable(bookmarkcanvas
     src/BookmarkStore.cpp
 )
 
+add_executable(bookmarkcanvas
+    src/main.cpp
+    ${BOOKMARKCANVAS_CORE_SOURCES}
+)
+
 target_compile_definitions(bookmarkcanvas PRIVATE
     "BOOKMARKCANVAS_DATADIR=\"${BOOKMARKCANVAS_DATADIR}\""
+    "BOOKMARKCANVAS_VERSION=\"${PROJECT_VERSION}\""
 )
 
 target_include_directories(bookmarkcanvas PRIVATE
@@ -60,3 +66,19 @@ install(FILES data/icons/hicolor/scalable/apps/bookmarkcanvas.svg
 install(DIRECTORY data/icons/actions
         DESTINATION ${CMAKE_INSTALL_DATADIR}/bookmarkcanvas/icons
         FILES_MATCHING PATTERN "*.svg")
+
+# ---- Smoke tests (no display required) ----
+if(BUILD_TESTING)
+  add_executable(store_roundtrip
+      tests/store_roundtrip.cpp
+      src/BookmarkStore.cpp
+  )
+  target_include_directories(store_roundtrip PRIVATE
+      ${CMAKE_CURRENT_SOURCE_DIR}/src
+  )
+  target_link_libraries(store_roundtrip PRIVATE
+      Qt6::Core
+      Qt6::Gui
+  )
+  add_test(NAME store_roundtrip COMMAND store_roundtrip)
+endif()
