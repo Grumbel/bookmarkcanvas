@@ -72,6 +72,12 @@ endif()
 
 project(bookmarkcanvas VERSION ${_project_version_cmake} LANGUAGES CXX)
 
+# Nix's cmake setup hook always injects CMAKE_C_COMPILER and
+# CMAKE_EXPORT_NO_PACKAGE_REGISTRY even for C++-only projects. Reading them
+# marks the cache entries as used and silences the configure warning.
+set(_bc_nix_cmake_noise "${CMAKE_C_COMPILER}${CMAKE_EXPORT_NO_PACKAGE_REGISTRY}")
+unset(_bc_nix_cmake_noise)
+
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)

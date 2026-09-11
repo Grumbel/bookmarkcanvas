@@ -5,36 +5,36 @@ this file + the repo alone.
 
 ## Tip
 
-**Current tip: bookmarkcanvas-004-build-fixes** (shipped).
+**Current tip: bookmarkcanvas-005-cmake-noise** (shipped).
 
-**Next bundle number: 005**.
+**Next bundle number: 006**.
 
-Base: tip **003** @ `6b2ace4`.
+Base: tip **004** @ `8ecf702`.
 
-## Status (2026-09-11) — build fixes from nix build
+## Status (2026-09-11) — silence Nix CMake unused-variable warnings
 
 ### Done
-- [x] Extract `CropMode` to `src/CropMode.h` so `BookmarkStore` / `store_roundtrip`
-      no longer pull `QGraphicsObject` (Widgets) via `BookmarkItem.h`
-- [x] Fix About dialog `QStringLiteral` URL quotes (`href=\"…\"`) that broke
-      the `operator""https` compile error
+- [x] Acknowledge `CMAKE_C_COMPILER` / `CMAKE_EXPORT_NO_PACKAGE_REGISTRY` in
+      CMakeLists (C++-only project; Nix cmake hook still injects them)
 
 ### Follow-ups (optional)
 - [ ] REUSE / SPDX if standardized
 - [ ] Wayland-native source-browser detection
 - [ ] Confirm icon fallbacks on a minimal icon theme
-- [ ] Optional: `bookmarkcanvas --version` under flake check
 
 ## Done log
 
+### 005 — cmake-noise
+- Silence unused CMAKE_C_COMPILER / CMAKE_EXPORT_NO_PACKAGE_REGISTRY warnings.
+
 ### 004 — build-fixes
-- CropMode header split; About string literal fix.
+- CropMode header; About QStringLiteral fix.
 
 ### 003 — version-cli
-- VERSION + version.h, cmake/flake git versioning, --version/--help.
+- VERSION + version.h, --version/--help.
 
 ### 002 — about-store-test
-- About, save-on-close, store path API, CTest, flake ctest.
+- About, save-on-close, store API, CTest.
 
 ### 001 — icons-desktop-flake
-- Continuity docs, icons, desktop, DATADIR, flake helpers, toolbar.
+- Continuity, icons, desktop, DATADIR, flake helpers.
