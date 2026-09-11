@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Bookmark Canvas
+GenericName=Bookmark Manager
+Comment=Endless-canvas bookmark manager with drag-and-drop thumbnails
+Exec=bookmarkcanvas
+Icon=bookmarkcanvas
+Terminal=false
+Categories=Network;Utility;
+Keywords=bookmark;canvas;notes;links;thumbnails;
+StartupNotify=true
+StartupWMClass=bookmarkcanvas
