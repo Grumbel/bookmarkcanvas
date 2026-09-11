@@ -643,17 +643,16 @@ void MainWindow::buildMenusAndToolbar()
 
 void MainWindow::showAbout()
 {
-    const QString text = QStringLiteral(
-        "<h3>Bookmark Canvas %1</h3>"
-        "<p>An endless-canvas bookmark manager for Linux.</p>"
-        "<p>Drag links from your browser onto the canvas; they become "
-        "movable, resizable thumbnail cards. Sticky notes share the same "
-        "scene.</p>"
-        "<p>Source: "
-        "<a href="https://github.com/Grumbel/bookmarkcanvas">"
-        "github.com/Grumbel/bookmarkcanvas</a></p>"
-        "<p>License: MIT</p>"
-    ).arg(QApplication::applicationVersion());
+    const QString text =
+        QStringLiteral("<h3>Bookmark Canvas %1</h3>"
+                       "<p>An endless-canvas bookmark manager for Linux.</p>"
+                       "<p>Drag links from your browser onto the canvas; they become "
+                       "movable, resizable thumbnail cards. Sticky notes share the same "
+                       "scene.</p>"
+                       "<p>Source: <a href=\"https://github.com/Grumbel/bookmarkcanvas\">"
+                       "github.com/Grumbel/bookmarkcanvas</a></p>"
+                       "<p>License: MIT</p>")
+            .arg(QApplication::applicationVersion());
 
     QMessageBox box(this);
     box.setWindowTitle(QStringLiteral("About Bookmark Canvas"));

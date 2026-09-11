@@ -13,8 +13,8 @@ It is **not** a general browser, web archive, or full personal knowledge base.
 Keep the surface small: canvas + cards + notes + local JSON persistence.
 
 See [TODO.md](TODO.md) for the roadmap and open work.
-Latest agent handoff: **TODO.md → bookmarkcanvas-003-version-cli**.
-Next bundle number: **004** (after shipping 003).
+Latest agent handoff: **TODO.md → bookmarkcanvas-004-build-fixes**.
+Next bundle number: **005** (after shipping 004).
 
 ## Build & run
 

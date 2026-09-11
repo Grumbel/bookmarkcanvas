@@ -5,7 +5,7 @@
 #include <QPointF>
 #include <QSizeF>
 #include <QColor>
-#include "BookmarkItem.h"
+#include "CropMode.h"
 
 struct BookmarkRecord {
     QString id;

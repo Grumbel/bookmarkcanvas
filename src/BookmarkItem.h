@@ -1,14 +1,10 @@
 #pragma once
 
+#include "CropMode.h"
+
 #include <QGraphicsObject>
 #include <QPixmap>
 #include <QString>
-
-// How the full-page screenshot is displayed inside the item's frame.
-enum class CropMode {
-    Crop4x3,   // center-cropped to a 4:3 rectangle
-    FullPage   // entire captured page, letterboxed to fit the frame
-};
 
 class BookmarkItem : public QGraphicsObject
 {
