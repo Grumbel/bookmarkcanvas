@@ -5,30 +5,25 @@ this file + the repo alone.
 
 ## Tip
 
-**Current tip: bookmarkcanvas-006-portal-wrapper** (shipped).
+**Current tip: bookmarkcanvas-007-shellhook-docs** (shipped).
 
-**Next bundle number: 007**.
+**Next bundle number: 008**.
 
-Base: tip **005** @ `bb2ec65`.
+Base: tip **006** @ `516c72e`.
 
-## Status (2026-09-11) — portal app-ID + Qt wrapper
+## Status (2026-09-11) — biltoo-aligned dev shellHook comments
 
 ### Done
-- [x] Move `.desktop` to `data/applications/bookmarkcanvas.desktop` so
-      `XDG_DATA_DIRS=$SOURCE/data` matches the FreeDesktop applications layout
-      (portal looks for `…/applications/<id>.desktop`)
-- [x] CMake install path updated
-- [x] Replace nested `postFixup wrapProgram` with `qtWrapperArgs` (let
-      `wrapQtAppsHook` own a single wrapper; Chromium still on PATH)
-- [x] Set `organizationDomain` alongside desktop file name
+- [x] Expand `shellHook` comments to match biltoo’s pattern (SOURCE, XDG_DATA_DIRS
+      for icons + applications, QT_PLUGIN_PATH for unwrapped binary, build dir)
+- [x] Keep `data/applications/bookmarkcanvas.desktop` (portal looks under
+      `applications/`; biltoo still uses `data/*.desktop` flat — we prefer the
+      standard FDO subdir under the same XDG_DATA_DIRS=$SOURCE/data trick)
 
 ### Notes
-- `qt.qpa.services: Failed to register with host portal … App info not found`
-  is **cosmetic** when the package is not on the host’s XDG data path
-  (`nix run` / `./result/bin/…` without profile install). Dev shell should
-  improve once `data/applications/` is on `XDG_DATA_DIRS`.
-- biltoo uses the same `data/*.desktop` + `XDG_DATA_DIRS=$SOURCE/data` pattern
-  (desktop not under `applications/`); we prefer the standard layout here.
+- Unwrapped `bookmarkcanvas-run` never gets `wrapQtAppsHook`; the shellHook is
+  the intended workaround (same as biltoo).
+- Packaged `nix build` uses `wrapQtAppsHook` + `qtWrapperArgs` (Chromium PATH).
 
 ### Follow-ups (optional)
 - [ ] REUSE / SPDX
@@ -37,14 +32,17 @@ Base: tip **005** @ `bb2ec65`.
 
 ## Done log
 
+### 007 — shellhook-docs
+- Biltoo-style shellHook documentation; portal path via applications/.
+
 ### 006 — portal-wrapper
-- applications/ desktop layout; qtWrapperArgs instead of nested wrapProgram.
+- applications/ desktop; qtWrapperArgs.
 
 ### 005 — cmake-noise
-- Silence unused CMAKE_C_COMPILER warnings.
+- Unused CMAKE_C_* warnings.
 
 ### 004 — build-fixes
-- CropMode header; About string fix.
+- CropMode; About QStringLiteral.
 
 ### 003 — version-cli
 - VERSION + --version/--help.

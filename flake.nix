@@ -163,23 +163,36 @@
           ];
           CMAKE_BUILD_TYPE = "Debug";
           shellHook = ''
+            # Source tree (stable even if someone cds away before bookmarkcanvas-run).
             export BOOKMARKCANVAS_SOURCE="$PWD"
 
+            # FreeDesktop search paths: icons at data/icons/hicolor/..., desktop at
+            # data/applications/bookmarkcanvas.desktop → datadir = $SOURCE/data.
+            # (Same biltoo-style workaround for the unwrapped out-of-tree binary.)
             export XDG_DATA_DIRS="$BOOKMARKCANVAS_SOURCE/data''${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}"
+
+            # Unwrapped binary does not get wrapQtAppsHook. Point Qt at
+            # iconengines (svg) + platforms from the same Qt the package uses.
             export QT_PLUGIN_PATH="${qtPluginPath}''${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
+
+            # Out-of-tree build dir (override with BOOKMARKCANVAS_BUILD_DIR=...).
             export BOOKMARKCANVAS_BUILD_DIR="''${BOOKMARKCANVAS_BUILD_DIR:-/tmp/bookmarkcanvas-build}"
+            # Icons.cpp / CMake BOOKMARKCANVAS_DATADIR for in-tree data layout.
             export BOOKMARKCANVAS_DATADIR="$BOOKMARKCANVAS_SOURCE/data"
+
+            # Chromium for thumbnail generation during local runs.
             export PATH="${pkgs.chromium}/bin''${PATH:+:$PATH}"
 
             echo "bookmarkcanvas dev shell (CMAKE_BUILD_TYPE=''${CMAKE_BUILD_TYPE:-Debug})"
-            echo "  version: cmake reads VERSION + .git (About / --version → 0.1.0-dev.N+gHASH)"
             echo "  build dir: $BOOKMARKCANVAS_BUILD_DIR"
             echo "  bookmarkcanvas-configure   # cmake -S . -B \$BOOKMARKCANVAS_BUILD_DIR -G Ninja"
+            echo "  version: cmake reads VERSION + .git (About / --version → 0.1.0-dev.N+gHASH)"
             echo "  bookmarkcanvas-build       # incremental cmake --build"
-            echo "  bookmarkcanvas-run [args]  # build + run (supports --version / --help)"
-            echo "  bookmarkcanvas-run-gdb [args]"
-            echo "  nix build / nix flake check / nix run"
-            echo "  also: nix develop -c bookmarkcanvas-run -- --version"
+            echo "  bookmarkcanvas-run [args]  # build + run out-of-tree binary"
+            echo "  bookmarkcanvas-run-gdb [args]  # build + gdb --args"
+            echo "  nix build          # package (wrapQtAppsHook + qtWrapperArgs)"
+            echo "  nix flake check / nix run"
+            echo "  also: nix develop -c bookmarkcanvas-run   # helpers are on PATH"
           '';
         };
       });
