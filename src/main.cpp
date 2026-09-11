@@ -11,6 +11,7 @@ int main(int argc, char *argv[])
     QApplication::setApplicationName(QStringLiteral("bookmarkcanvas"));
     QApplication::setApplicationDisplayName(QStringLiteral("Bookmark Canvas"));
     QApplication::setOrganizationName(QStringLiteral("bookmarkcanvas"));
+    QApplication::setOrganizationDomain(QStringLiteral("bookmarkcanvas.local"));
     QApplication::setApplicationVersion(QStringLiteral(BOOKMARKCANVAS_VERSION_STRING));
     QApplication::setDesktopFileName(QStringLiteral("bookmarkcanvas"));
 

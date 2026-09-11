@@ -139,7 +139,7 @@ target_link_libraries(bookmarkcanvas PRIVATE
 
 install(TARGETS bookmarkcanvas RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 
-install(FILES data/bookmarkcanvas.desktop
+install(FILES data/applications/bookmarkcanvas.desktop
         DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/applications)
 
 install(FILES data/icons/hicolor/scalable/apps/bookmarkcanvas.svg

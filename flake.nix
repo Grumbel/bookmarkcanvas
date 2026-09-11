@@ -52,11 +52,12 @@
             runHook postCheck
           '';
 
-          # Headless Chromium for thumbnail generation / reopen fallbacks.
-          postFixup = ''
-            wrapProgram $out/bin/bookmarkcanvas \
-              --prefix PATH : ${pkgs.lib.makeBinPath [ pkgs.chromium ]}
-          '';
+          # wrapQtAppsHook owns the wrapper. Prefer qtWrapperArgs over a
+          # second wrapProgram in postFixup (nested wrappers confuse Qt setup).
+          # Chromium on PATH for headless thumbnail generation.
+          qtWrapperArgs = [
+            "--prefix PATH : ${pkgs.lib.makeBinPath [ pkgs.chromium ]}"
+          ];
 
           meta = with pkgs.lib; {
             description = "Endless-canvas Qt bookmark manager with drag & drop thumbnails";
