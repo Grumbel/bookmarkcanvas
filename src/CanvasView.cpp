@@ -1,5 +1,6 @@
 #include "CanvasView.h"
 #include "BookmarkStore.h"
+#include "Icons.h"
 
 #include <QMimeData>
 #include <QDragEnterEvent>
@@ -12,6 +13,7 @@
 #include <QDesktopServices>
 #include <QUrl>
 #include <QToolBar>
+#include <QSize>
 #include <QMenuBar>
 #include <QMenu>
 #include <QIcon>
@@ -513,60 +515,80 @@ void MainWindow::buildMenusAndToolbar()
 {
     // ---- File menu ----
     QMenu *fileMenu = menuBar()->addMenu("&File");
-    QAction *newNoteAct = fileMenu->addAction("New &Note");
-    newNoteAct->setShortcut(QKeySequence("Ctrl+N"));
+    QAction *newNoteAct = fileMenu->addAction(Icons::action("note", "note"), "New &Note");
+    newNoteAct->setShortcut(QKeySequence(QStringLiteral("Ctrl+N")));
+    newNoteAct->setToolTip(QStringLiteral("Add a sticky note at the center of the view"));
+    newNoteAct->setStatusTip(newNoteAct->toolTip());
     connect(newNoteAct, &QAction::triggered, m_canvas, &CanvasView::addNoteAtCenter);
 
     fileMenu->addSeparator();
-    QAction *saveAct = fileMenu->addAction("&Save Now");
+    QAction *saveAct = fileMenu->addAction(Icons::action("document-save"), "&Save Now");
     saveAct->setShortcut(QKeySequence::Save);
+    saveAct->setToolTip(QStringLiteral("Write the canvas to disk immediately"));
+    saveAct->setStatusTip(saveAct->toolTip());
     connect(saveAct, &QAction::triggered, m_canvas, &CanvasView::saveToDisk);
 
     fileMenu->addSeparator();
-    QAction *quitAct = fileMenu->addAction("&Quit");
+    QAction *quitAct = fileMenu->addAction(Icons::action("application-exit"), "&Quit");
     quitAct->setShortcut(QKeySequence::Quit);
+    quitAct->setToolTip(QStringLiteral("Quit Bookmark Canvas"));
     connect(quitAct, &QAction::triggered, this, &QWidget::close);
 
     // ---- Edit menu ----
     QMenu *editMenu = menuBar()->addMenu("&Edit");
-    QAction *selectAllAct = editMenu->addAction("Select &All");
+    QAction *selectAllAct = editMenu->addAction(Icons::action("edit-select-all"), "Select &All");
     selectAllAct->setShortcut(QKeySequence::SelectAll);
+    selectAllAct->setToolTip(QStringLiteral("Select every card and note"));
     connect(selectAllAct, &QAction::triggered, m_canvas, &CanvasView::selectAll);
 
-    m_deleteAct = editMenu->addAction("&Delete Selected");
+    m_deleteAct = editMenu->addAction(Icons::action("edit-delete"), "&Delete Selected");
     m_deleteAct->setShortcut(QKeySequence::Delete);
     m_deleteAct->setEnabled(false);
+    m_deleteAct->setToolTip(QStringLiteral("Remove the selected cards and notes"));
+    m_deleteAct->setStatusTip(m_deleteAct->toolTip());
     connect(m_deleteAct, &QAction::triggered, m_canvas, &CanvasView::deleteSelected);
 
     // ---- View menu (zoom tools) ----
     QMenu *viewMenu = menuBar()->addMenu("&View");
-    QAction *zoomInAct = viewMenu->addAction("Zoom &In");
+    QAction *zoomInAct = viewMenu->addAction(Icons::action("zoom-in"), "Zoom &In");
     zoomInAct->setShortcut(QKeySequence::ZoomIn);
+    zoomInAct->setToolTip(QStringLiteral("Zoom in (stepped)"));
     connect(zoomInAct, &QAction::triggered, m_canvas, &CanvasView::zoomIn);
 
-    QAction *zoomOutAct = viewMenu->addAction("Zoom &Out");
+    QAction *zoomOutAct = viewMenu->addAction(Icons::action("zoom-out"), "Zoom &Out");
     zoomOutAct->setShortcut(QKeySequence::ZoomOut);
+    zoomOutAct->setToolTip(QStringLiteral("Zoom out (stepped)"));
     connect(zoomOutAct, &QAction::triggered, m_canvas, &CanvasView::zoomOut);
 
-    QAction *actualSizeAct = viewMenu->addAction("&Actual Size (100%)");
-    actualSizeAct->setShortcut(QKeySequence("Ctrl+0"));
+    QAction *actualSizeAct = viewMenu->addAction(Icons::action("zoom-original"), "&Actual Size (100%)");
+    actualSizeAct->setShortcut(QKeySequence(QStringLiteral("Ctrl+0")));
+    actualSizeAct->setToolTip(QStringLiteral("Reset zoom to 100%"));
     connect(actualSizeAct, &QAction::triggered, m_canvas, &CanvasView::actualSize);
 
-    QAction *zoomFitAct = viewMenu->addAction("Zoom to &Fit All");
-    zoomFitAct->setShortcut(QKeySequence("Ctrl+9"));
+    QAction *zoomFitAct = viewMenu->addAction(Icons::action("zoom-fit-best"), "Zoom to &Fit All");
+    zoomFitAct->setShortcut(QKeySequence(QStringLiteral("Ctrl+9")));
+    zoomFitAct->setToolTip(QStringLiteral("Fit every item in the viewport"));
     connect(zoomFitAct, &QAction::triggered, m_canvas, &CanvasView::zoomToFit);
 
-    m_zoomToSelectionAct = viewMenu->addAction("Zoom to &Selection");
-    m_zoomToSelectionAct->setShortcut(QKeySequence("Ctrl+8"));
+    m_zoomToSelectionAct = viewMenu->addAction(Icons::action("zoom-select"), "Zoom to &Selection");
+    m_zoomToSelectionAct->setShortcut(QKeySequence(QStringLiteral("Ctrl+8")));
     m_zoomToSelectionAct->setEnabled(false);
+    m_zoomToSelectionAct->setToolTip(QStringLiteral("Fit the current selection in the viewport"));
+    m_zoomToSelectionAct->setStatusTip(m_zoomToSelectionAct->toolTip());
     connect(m_zoomToSelectionAct, &QAction::triggered, m_canvas, &CanvasView::zoomToSelection);
 
     viewMenu->addSeparator();
-    QAction *crop43Act = viewMenu->addAction("New Bookmarks: 4:3 Crop");
-    QAction *fullAct = viewMenu->addAction("New Bookmarks: Full Page");
+    QAction *crop43Act = viewMenu->addAction(Icons::action("view-crop-4x3", "view-crop-4x3"),
+                                             "New Bookmarks: &4:3 Crop");
+    QAction *fullAct = viewMenu->addAction(Icons::action("view-full-page", "view-full-page"),
+                                           "New Bookmarks: &Full Page");
     crop43Act->setCheckable(true);
     fullAct->setCheckable(true);
     crop43Act->setChecked(true);
+    crop43Act->setToolTip(QStringLiteral("New bookmark cards use a 4:3 center crop of the screenshot"));
+    fullAct->setToolTip(QStringLiteral("New bookmark cards show the full captured page (letterboxed)"));
+    crop43Act->setStatusTip(crop43Act->toolTip());
+    fullAct->setStatusTip(fullAct->toolTip());
     auto *group = new QActionGroup(this);
     group->addAction(crop43Act);
     group->addAction(fullAct);
@@ -582,20 +604,20 @@ void MainWindow::buildMenusAndToolbar()
     connect(m_canvas, &CanvasView::selectionAvailable, m_zoomToSelectionAct, &QAction::setEnabled);
     connect(m_canvas, &CanvasView::selectionAvailable, m_deleteAct, &QAction::setEnabled);
 
-    // ---- Toolbar (mirrors the most commonly used View/File actions) ----
-    QToolBar *tb = addToolBar("Main Toolbar");
-    tb->setObjectName("mainToolbar");
-    tb->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
+    // ---- Toolbar ----
+    // Icon-only with tooltips keeps the bar compact; long labels (crop mode)
+    // still appear in the View menu.
+    QToolBar *tb = addToolBar(QStringLiteral("Main Toolbar"));
+    tb->setObjectName(QStringLiteral("mainToolbar"));
+    tb->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    tb->setIconSize(QSize(22, 22));
     tb->setMovable(false);
-
-    zoomInAct->setIcon(QIcon::fromTheme("zoom-in"));
-    zoomOutAct->setIcon(QIcon::fromTheme("zoom-out"));
-    actualSizeAct->setIcon(QIcon::fromTheme("zoom-original"));
-    zoomFitAct->setIcon(QIcon::fromTheme("zoom-fit-best"));
-    m_zoomToSelectionAct->setIcon(QIcon::fromTheme("zoom-select"));
-    newNoteAct->setIcon(QIcon::fromTheme("note", QIcon::fromTheme("insert-text")));
+    tb->setFloatable(false);
 
     tb->addAction(newNoteAct);
+    tb->addAction(saveAct);
+    tb->addSeparator();
+    tb->addAction(m_deleteAct);
     tb->addSeparator();
     tb->addAction(zoomInAct);
     tb->addAction(zoomOutAct);
@@ -605,4 +627,8 @@ void MainWindow::buildMenusAndToolbar()
     tb->addSeparator();
     tb->addAction(crop43Act);
     tb->addAction(fullAct);
+
+    const QIcon winIcon = Icons::application();
+    if (!winIcon.isNull())
+        setWindowIcon(winIcon);
 }
