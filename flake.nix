@@ -11,9 +11,18 @@
       let
         pkgs = import nixpkgs { inherit system; };
 
+        versionBase = nixpkgs.lib.strings.removeSuffix "\n" (builtins.readFile ./VERSION);
+        gitRev = "${self.shortRev or self.dirtyShortRev or "dirty"}";
+        isDev = nixpkgs.lib.strings.hasInfix "-dev" versionBase;
+        version =
+          if isDev then
+            "${versionBase}.${toString (self.revCount or 0)}+g${gitRev}"
+          else
+            versionBase;
+
         bookmarkcanvas = pkgs.stdenv.mkDerivation {
           pname = "bookmarkcanvas";
-          version = "0.1.0";
+          inherit version;
 
           src = self;
 
@@ -33,6 +42,7 @@
           cmakeFlags = [
             "-DCMAKE_BUILD_TYPE=Release"
             "-DBOOKMARKCANVAS_DATADIR=${placeholder "out"}/share/bookmarkcanvas"
+            "-DPROJECT_VERSION_FULL=${version}"
           ];
 
           doCheck = true;
@@ -104,7 +114,6 @@
               echo "bookmarkcanvas-run: $BOOKMARKCANVAS_BUILD_DIR/bookmarkcanvas missing after build" >&2
               exit 1
             fi
-            # No exec: keep an interactive shell after the app exits when typed by hand.
             "$BOOKMARKCANVAS_BUILD_DIR/bookmarkcanvas" "$@"
           ''
         );
@@ -133,7 +142,6 @@
           drv = bookmarkcanvas;
         };
 
-        # `nix flake check` builds the package.
         checks.default = bookmarkcanvas;
         checks.bookmarkcanvas = bookmarkcanvas;
 
@@ -156,28 +164,21 @@
           shellHook = ''
             export BOOKMARKCANVAS_SOURCE="$PWD"
 
-            # FreeDesktop theme search: layout is data/icons/hicolor/... so
-            # datadir = $BOOKMARKCANVAS_SOURCE/data.
             export XDG_DATA_DIRS="$BOOKMARKCANVAS_SOURCE/data''${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}"
-
-            # Unwrapped binary needs SVG icon engine + platform plugins.
             export QT_PLUGIN_PATH="${qtPluginPath}''${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
-
             export BOOKMARKCANVAS_BUILD_DIR="''${BOOKMARKCANVAS_BUILD_DIR:-/tmp/bookmarkcanvas-build}"
-            # Match CMake BOOKMARKCANVAS_DATADIR for the in-tree data layout.
             export BOOKMARKCANVAS_DATADIR="$BOOKMARKCANVAS_SOURCE/data"
-
-            # Chromium for thumbnail generation during local runs.
             export PATH="${pkgs.chromium}/bin''${PATH:+:$PATH}"
 
             echo "bookmarkcanvas dev shell (CMAKE_BUILD_TYPE=''${CMAKE_BUILD_TYPE:-Debug})"
+            echo "  version: cmake reads VERSION + .git (About / --version → 0.1.0-dev.N+gHASH)"
             echo "  build dir: $BOOKMARKCANVAS_BUILD_DIR"
             echo "  bookmarkcanvas-configure   # cmake -S . -B \$BOOKMARKCANVAS_BUILD_DIR -G Ninja"
             echo "  bookmarkcanvas-build       # incremental cmake --build"
-            echo "  bookmarkcanvas-run [args]  # build + run out-of-tree binary"
-            echo "  bookmarkcanvas-run-gdb [args]  # build + gdb --args"
+            echo "  bookmarkcanvas-run [args]  # build + run (supports --version / --help)"
+            echo "  bookmarkcanvas-run-gdb [args]"
             echo "  nix build / nix flake check / nix run"
-            echo "  also: nix develop -c bookmarkcanvas-run"
+            echo "  also: nix develop -c bookmarkcanvas-run -- --version"
           '';
         };
       });
